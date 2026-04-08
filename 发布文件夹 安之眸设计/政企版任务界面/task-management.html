@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>任务管理平台</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    
+    <!-- 配置 Tailwind CSS -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#4F46E5',
+                        success: '#10B981',
+                        warning: '#F59E0B',
+                        danger: '#EF4444',
+                        info: '#3B82F6',
+                        light: '#F3F4F6',
+                        dark: '#1F2937'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <!-- 自定义工具类 -->
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .filter-dropdown {
+                position: relative;
+            }
+            .filter-dropdown-content {
+                position: absolute;
+                top: 100%;
+                left: 0;
+                z-index: 1000;
+                background-color: white;
+                border: 1px solid #E2E8F0;
+                border-radius: 0.375rem;
+                box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+                padding: 1rem;
+                margin-top: 0.5rem;
+            }
+            .status-badge {
+                padding: 0.25rem 0.75rem;
+                border-radius: 9999px;
+                font-size: 0.75rem;
+                font-weight: 500;
+            }
+            .table-header {
+                background-color: #F9FAFB;
+                font-weight: 500;
+                color: #4B5563;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <div class="container mx-auto px-4 py-6">
+        <!-- 顶部操作栏 -->
+        <div class="flex items-center justify-between mb-6">
+            <div class="filter-dropdown">
+                <button id="filterButton" class="px-4 py-2 bg-white border border-gray-300 rounded-md flex items-center gap-2 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all">
+                    <i class="fa fa-filter text-gray-400"></i>
+                    <span>设置筛选条件</span>
+                    <i class="fa fa-caret-down text-gray-400 ml-auto"></i>
+                </button>
+                
+                <!-- 筛选条件面板 -->
+                    <div id="filterPanel" class="filter-dropdown-content hidden w-2xl">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="font-medium text-gray-700">设置筛选条件</h3>
+                        <div class="flex items-center gap-2">
+                            <span class="text-sm text-gray-600">符合以下</span>
+                            <select class="px-3 py-1 border border-gray-300 rounded-md text-sm">
+                                <option>所有</option>
+                                <option>任意</option>
+                            </select>
+                            <span class="text-sm text-gray-600">条件</span>
+                            <button class="text-gray-400 hover:text-gray-600">
+                                <i class="fa fa-question-circle"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- 筛选条件列表 -->
+                    <div id="filterConditions" class="space-y-3">
+                        <!-- 条件1 -->
+                        <div class="flex items-center gap-2">
+                            <select class="px-3 py-2 border border-gray-300 rounded-md text-sm flex-1">
+                                <option>任务编号</option>
+                                <option>省级行政区</option>
+                                <option>市州行政区</option>
+                                <option>项目名称</option>
+                                <option>项目类型</option>
+                                <option>执行状态</option>
+                            </select>
+                            <select class="px-3 py-2 border border-gray-300 rounded-md text-sm w-24">
+                                <option>等于</option>
+                                <option>不等于</option>
+                                <option>包含</option>
+                                <option>不包含</option>
+                                <option>大于</option>
+                                <option>小于</option>
+                            </select>
+                            <input type="text" placeholder="请输入" class="px-3 py-2 border border-gray-300 rounded-md text-sm flex-1">
+                            <button class="text-gray-400 hover:text-danger">
+                                <i class="fa fa-times"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- 添加条件按钮 -->
+                    <button id="addCondition" class="flex items-center gap-2 text-primary hover:text-primary/80 text-sm mt-3">
+                        <i class="fa fa-plus"></i>
+                        <span>添加条件</span>
+                    </button>
+                    
+                    <!-- 筛选操作按钮 -->
+                    <div class="flex justify-end gap-2 mt-4">
+                        <button id="resetFilter" class="px-4 py-2 bg-white border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all">
+                            重置
+                        </button>
+                        <button id="applyFilter" class="px-4 py-2 bg-primary text-white rounded-md hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all">
+                            应用筛选
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="flex items-center gap-3">
+                <button id="createTaskBtn" class="px-4 py-2 bg-primary text-white rounded-md hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all flex items-center gap-2">
+                    <i class="fa fa-plus"></i>
+                    <span>新建任务</span>
+                </button>
+                <button id="oneClickTakeoffBtn" class="px-4 py-2 bg-success text-white rounded-md hover:bg-success/90 focus:outline-none focus:ring-2 focus:ring-success/50 transition-all flex items-center gap-2">
+                    <i class="fa fa-paper-plane"></i>
+                    <span>一键起飞</span>
+                </button>
+            </div>
+        </div>
+        
+        <!-- 任务表格 -->
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead class="table-header">
+                        <tr>
+                            <th class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider">
+                                <input type="checkbox" id="selectAll" class="w-4 h-4 text-primary border-gray-300 rounded focus:ring-primary">
+                            </th>
+                            <th class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider">序号</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider">任务编号</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider">项目名称</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider">省级行政区</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider">市州行政区</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider">项目类型</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider">执行时间</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider">执行状态</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider">查看</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200">
+                        <!-- 任务1 -->
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-4 py-3 whitespace-nowrap text-sm">
+                                <input type="checkbox" class="row-checkbox w-4 h-4 text-primary border-gray-300 rounded focus:ring-primary">
+                            </td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">1</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">20260408001</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">项目一</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">福建省</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">福州市</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">房建项目</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">2026-04-08 09:30:15</td>
+                            <td class="px-4 py-3 whitespace-nowrap">
+                                <span class="status-badge bg-green-100 text-green-800">执行成功</span>
+                            </td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm">
+                                <div class="flex gap-2">
+                                    <a href="#" class="text-blue-600 hover:text-blue-800">实时直播</a>
+                                    <a href="#" class="text-blue-600 hover:text-blue-800">作业记录</a>
+                                </div>
+                            </td>
+                        </tr>
+                        <!-- 任务2 -->
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-4 py-3 whitespace-nowrap text-sm">
+                                <input type="checkbox" class="row-checkbox w-4 h-4 text-primary border-gray-300 rounded focus:ring-primary">
+                            </td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">2</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">20260408002</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">项目二</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">福建省</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">三明市</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">光伏项目</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">2026-04-08 10:15:22</td>
+                            <td class="px-4 py-3 whitespace-nowrap">
+                                <span class="status-badge bg-blue-100 text-blue-800">执行中</span>
+                            </td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm">
+                                <div class="flex gap-2">
+                                    <a href="#" class="text-blue-600 hover:text-blue-800">实时直播</a>
+                                    <a href="#" class="text-blue-600 hover:text-blue-800">作业记录</a>
+                                </div>
+                            </td>
+                        </tr>
+                        <!-- 任务3 -->
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-4 py-3 whitespace-nowrap text-sm">
+                                <input type="checkbox" class="row-checkbox w-4 h-4 text-primary border-gray-300 rounded focus:ring-primary">
+                            </td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">3</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">20260408003</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">项目三</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">福建省</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">泉州市</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">桥梁项目</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">2026-04-08 11:00:33</td>
+                            <td class="px-4 py-3 whitespace-nowrap">
+                                <span class="status-badge bg-yellow-100 text-yellow-800">待执行</span>
+                            </td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm">
+                                <div class="flex gap-2">
+                                    <a href="#" class="text-blue-600 hover:text-blue-800">实时直播</a>
+                                    <a href="#" class="text-blue-600 hover:text-blue-800">作业记录</a>
+                                </div>
+                            </td>
+                        </tr>
+                        <!-- 任务4 -->
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-4 py-3 whitespace-nowrap text-sm">
+                                <input type="checkbox" class="row-checkbox w-4 h-4 text-primary border-gray-300 rounded focus:ring-primary">
+                            </td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">4</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">20260408004</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">项目四</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">福建省</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">厦门市</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">城市更新</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">2026-04-08 11:30:45</td>
+                            <td class="px-4 py-3 whitespace-nowrap">
+                                <span class="status-badge bg-red-100 text-red-800">执行失败</span>
+                            </td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm">
+                                <div class="flex gap-2">
+                                    <a href="#" class="text-blue-600 hover:text-blue-800">实时直播</a>
+                                    <a href="#" class="text-blue-600 hover:text-blue-800">作业记录</a>
+                                </div>
+                            </td>
+                        </tr>
+                        <!-- 任务5 -->
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-4 py-3 whitespace-nowrap text-sm">
+                                <input type="checkbox" class="row-checkbox w-4 h-4 text-primary border-gray-300 rounded focus:ring-primary">
+                            </td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">5</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">20260408005</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">项目五</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">福建省</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">福州市</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">房建项目</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">2026-04-08 12:00:18</td>
+                            <td class="px-4 py-3 whitespace-nowrap">
+                                <span class="status-badge bg-green-100 text-green-800">执行成功</span>
+                            </td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm">
+                                <div class="flex gap-2">
+                                    <a href="#" class="text-blue-600 hover:text-blue-800">实时直播</a>
+                                    <a href="#" class="text-blue-600 hover:text-blue-800">作业记录</a>
+                                </div>
+                            </td>
+                        </tr>
+                        <!-- 任务6 -->
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-4 py-3 whitespace-nowrap text-sm">
+                                <input type="checkbox" class="row-checkbox w-4 h-4 text-primary border-gray-300 rounded focus:ring-primary">
+                            </td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">6</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">20260408006</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">项目六</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">福建省</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">三明市</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">光伏项目</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">2026-04-08 12:30:27</td>
+                            <td class="px-4 py-3 whitespace-nowrap">
+                                <span class="status-badge bg-blue-100 text-blue-800">执行中</span>
+                            </td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm">
+                                <div class="flex gap-2">
+                                    <a href="#" class="text-blue-600 hover:text-blue-800">实时直播</a>
+                                    <a href="#" class="text-blue-600 hover:text-blue-800">作业记录</a>
+                                </div>
+                            </td>
+                        </tr>
+                        <!-- 任务7 -->
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-4 py-3 whitespace-nowrap text-sm">
+                                <input type="checkbox" class="row-checkbox w-4 h-4 text-primary border-gray-300 rounded focus:ring-primary">
+                            </td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">7</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">20260408007</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">项目七</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">福建省</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">泉州市</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">桥梁项目</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">2026-04-08 13:00:39</td>
+                            <td class="px-4 py-3 whitespace-nowrap">
+                                <span class="status-badge bg-yellow-100 text-yellow-800">待执行</span>
+                            </td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm">
+                                <div class="flex gap-2">
+                                    <a href="#" class="text-blue-600 hover:text-blue-800">实时直播</a>
+                                    <a href="#" class="text-blue-600 hover:text-blue-800">作业记录</a>
+                                </div>
+                            </td>
+                        </tr>
+                        <!-- 任务8 -->
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-4 py-3 whitespace-nowrap text-sm">
+                                <input type="checkbox" class="row-checkbox w-4 h-4 text-primary border-gray-300 rounded focus:ring-primary">
+                            </td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">8</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">20260408008</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">项目八</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">福建省</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">厦门市</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">城市更新</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">2026-04-08 13:30:52</td>
+                            <td class="px-4 py-3 whitespace-nowrap">
+                                <span class="status-badge bg-green-100 text-green-800">执行成功</span>
+                            </td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm">
+                                <div class="flex gap-2">
+                                    <a href="#" class="text-blue-600 hover:text-blue-800">实时直播</a>
+                                    <a href="#" class="text-blue-600 hover:text-blue-800">作业记录</a>
+                                </div>
+                            </td>
+                        </tr>
+                        <!-- 任务9 -->
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-4 py-3 whitespace-nowrap text-sm">
+                                <input type="checkbox" class="row-checkbox w-4 h-4 text-primary border-gray-300 rounded focus:ring-primary">
+                            </td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">9</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">20260408009</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">项目九</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">福建省</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">福州市</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">房建项目</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">2026-04-08 14:00:14</td>
+                            <td class="px-4 py-3 whitespace-nowrap">
+                                <span class="status-badge bg-red-100 text-red-800">执行失败</span>
+                            </td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm">
+                                <div class="flex gap-2">
+                                    <a href="#" class="text-blue-600 hover:text-blue-800">实时直播</a>
+                                    <a href="#" class="text-blue-600 hover:text-blue-800">作业记录</a>
+                                </div>
+                            </td>
+                        </tr>
+                        <!-- 任务10 -->
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-4 py-3 whitespace-nowrap text-sm">
+                                <input type="checkbox" class="row-checkbox w-4 h-4 text-primary border-gray-300 rounded focus:ring-primary">
+                            </td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">10</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">20260408010</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">项目十</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">福建省</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">三明市</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">光伏项目</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">2026-04-08 14:30:26</td>
+                            <td class="px-4 py-3 whitespace-nowrap">
+                                <span class="status-badge bg-blue-100 text-blue-800">执行中</span>
+                            </td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm">
+                                <div class="flex gap-2">
+                                    <a href="#" class="text-blue-600 hover:text-blue-800">实时直播</a>
+                                    <a href="#" class="text-blue-600 hover:text-blue-800">作业记录</a>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- 新建任务弹窗 -->
+            <div id="createTaskModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+                <div class="bg-white rounded-lg shadow-xl max-w-md w-full mx-4">
+                    <div class="flex justify-between items-center border-b border-gray-200 px-6 py-4">
+                        <h3 class="text-lg font-semibold text-gray-900">新增任务</h3>
+                        <button id="closeModal" class="text-gray-400 hover:text-gray-600">
+                            <i class="fa fa-times"></i>
+                        </button>
+                    </div>
+                    <div class="p-6 space-y-4">
+                        <!-- 任务编号 -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">任务编号 <span class="text-red-500">*</span></label>
+                            <div class="flex gap-2">
+                                <input type="text" id="taskDate" class="w-1/3 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary bg-gray-100 cursor-not-allowed" readonly>
+                                <span class="flex items-center">-</span>
+                                <input type="text" id="taskSequence" class="w-2/3 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary bg-gray-100 cursor-not-allowed" readonly>
+                            </div>
+                            <input type="hidden" id="taskName" value="">
+                            <p class="text-xs text-gray-500 mt-1">自动生成，格式：年月日-序号</p>
+                        </div>
+                        
+                        <!-- 省级行政区 -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">省级行政区 <span class="text-red-500">*</span></label>
+                            <input type="text" id="province" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary" value="福建省" readonly>
+                        </div>
+                        
+                        <!-- 市州行政区 -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">市州行政区 <span class="text-red-500">*</span></label>
+                            <div class="relative">
+                                <div id="cityDropdown" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary cursor-pointer min-h-10 flex flex-wrap items-center gap-2">
+                                    <span class="text-gray-500" id="cityPlaceholder">请选择</span>
+                                </div>
+                                <div id="cityOptions" class="absolute z-10 top-full left-0 right-0 mt-1 bg-white border border-gray-300 rounded-md shadow-lg hidden max-h-60 overflow-y-auto">
+                                    <div class="p-2">
+                                        <div class="flex items-center gap-2 p-2 hover:bg-gray-100 rounded cursor-pointer" data-value="福州市">
+                                            <input type="checkbox" class="city-checkbox" value="福州市">
+                                            <span>福州市</span>
+                                        </div>
+                                        <div class="flex items-center gap-2 p-2 hover:bg-gray-100 rounded cursor-pointer" data-value="三明市">
+                                            <input type="checkbox" class="city-checkbox" value="三明市">
+                                            <span>三明市</span>
+                                        </div>
+                                        <div class="flex items-center gap-2 p-2 hover:bg-gray-100 rounded cursor-pointer" data-value="泉州市">
+                                            <input type="checkbox" class="city-checkbox" value="泉州市">
+                                            <span>泉州市</span>
+                                        </div>
+                                        <div class="flex items-center gap-2 p-2 hover:bg-gray-100 rounded cursor-pointer" data-value="厦门市">
+                                            <input type="checkbox" class="city-checkbox" value="厦门市">
+                                            <span>厦门市</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <input type="hidden" id="city" value="">
+                        </div>
+                        
+                        <!-- 项目名称 -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">项目名称 <span class="text-red-500">*</span></label>
+                            <div class="relative">
+                                <div id="projectDropdown" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary cursor-pointer min-h-10 flex flex-wrap items-center gap-2">
+                                    <span class="text-gray-500" id="projectPlaceholder">请选择</span>
+                                </div>
+                                <div id="projectOptions" class="absolute z-10 top-full left-0 right-0 mt-1 bg-white border border-gray-300 rounded-md shadow-lg hidden max-h-60 overflow-y-auto">
+                                    <div class="p-2" id="projectOptionsContent">
+                                        <!-- 项目选项将动态生成 -->
+                                        <div class="text-gray-500 text-center py-4">请先选择市州行政区</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <input type="hidden" id="projectName" value="">
+                        </div>
+                    </div>
+                    <div class="flex justify-end gap-3 border-t border-gray-200 px-6 py-4">
+                        <button id="cancelCreate" class="px-4 py-2 bg-white border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all">
+                            取消
+                        </button>
+                        <button id="submitCreate" class="px-4 py-2 bg-primary text-white rounded-md hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all">
+                            提交
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 分页 -->
+            <div class="px-4 py-3 flex items-center justify-between border-t border-gray-200 sm:px-6">
+                <div class="flex-1 flex justify-between sm:hidden">
+                    <a href="#" class="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">
+                        上一页
+                    </a>
+                    <a href="#" class="ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">
+                        下一页
+                    </a>
+                </div>
+                <div class="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
+                    <div>
+                        <p class="text-sm text-gray-700">
+                            显示 <span class="font-medium">1</span> 到 <span class="font-medium">10</span> 共 <span class="font-medium">10</span> 条记录
+                        </p>
+                    </div>
+                    <div>
+                        <nav class="relative z-0 inline-flex rounded-md shadow-sm -space-x-px" aria-label="Pagination">
+                            <a href="#" class="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
+                                <span class="sr-only">上一页</span>
+                                <i class="fa fa-chevron-left"></i>
+                            </a>
+                            <a href="#" aria-current="page" class="z-10 bg-primary border-primary text-white relative inline-flex items-center px-4 py-2 border text-sm font-medium">
+                                1
+                            </a>
+                            <a href="#" class="bg-white border-gray-300 text-gray-500 hover:bg-gray-50 relative inline-flex items-center px-4 py-2 border text-sm font-medium">
+                                2
+                            </a>
+                            <a href="#" class="bg-white border-gray-300 text-gray-500 hover:bg-gray-50 relative inline-flex items-center px-4 py-2 border text-sm font-medium">
+                                3
+                            </a>
+                            <a href="#" class="bg-white border-gray-300 text-gray-500 hover:bg-gray-50 relative inline-flex items-center px-4 py-2 border text-sm font-medium">
+                                4
+                            </a>
+                            <a href="#" class="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
+                                <span class="sr-only">下一页</span>
+                                <i class="fa fa-chevron-right"></i>
+                            </a>
+                        </nav>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // 筛选面板切换
+        document.getElementById('filterButton').addEventListener('click', function() {
+            const filterPanel = document.getElementById('filterPanel');
+            filterPanel.classList.toggle('hidden');
+        });
+        
+        // 点击其他区域关闭筛选面板
+        document.addEventListener('click', function(e) {
+            const filterDropdown = document.querySelector('.filter-dropdown');
+            const filterPanel = document.getElementById('filterPanel');
+            if (!filterDropdown.contains(e.target) && !filterPanel.classList.contains('hidden')) {
+                filterPanel.classList.add('hidden');
+            }
+        });
+        
+
+        
+        // 为现有条件添加删除事件
+        function updateDeleteButtons() {
+            const conditions = document.querySelectorAll('#filterConditions > div');
+            conditions.forEach((condition, index) => {
+                const deleteButton = condition.querySelector('button');
+                if (conditions.length === 1) {
+                    deleteButton.style.display = 'none';
+                } else {
+                    deleteButton.style.display = 'inline';
+                }
+            });
+        }
+        
+        // 初始更新删除按钮状态
+        updateDeleteButtons();
+        
+        // 添加删除条件事件
+        document.addEventListener('click', function(e) {
+            if (e.target.closest('#filterConditions') && e.target.closest('button') && e.target.closest('button').querySelector('.fa-times')) {
+                e.target.closest('div').remove();
+                updateDeleteButtons();
+            }
+        });
+        
+        // 修改添加条件事件，确保添加后更新删除按钮状态
+        document.getElementById('addCondition').addEventListener('click', function() {
+            const filterConditions = document.getElementById('filterConditions');
+            const newCondition = document.createElement('div');
+            newCondition.className = 'flex items-center gap-2';
+            newCondition.innerHTML = `
+                <select class="px-3 py-2 border border-gray-300 rounded-md text-sm flex-1">
+                    <option>任务编号</option>
+                    <option>省级行政区</option>
+                    <option>市州行政区</option>
+                    <option>项目名称</option>
+                    <option>项目类型</option>
+                    <option>执行状态</option>
+                </select>
+                <select class="px-3 py-2 border border-gray-300 rounded-md text-sm w-24">
+                    <option>等于</option>
+                    <option>不等于</option>
+                    <option>包含</option>
+                    <option>不包含</option>
+                    <option>大于</option>
+                    <option>小于</option>
+                </select>
+                <input type="text" placeholder="请输入" class="px-3 py-2 border border-gray-300 rounded-md text-sm flex-1">
+                <button class="text-gray-400 hover:text-danger">
+                    <i class="fa fa-times"></i>
+                </button>
+            `;
+            filterConditions.appendChild(newCondition);
+            updateDeleteButtons();
+        });
+        
+        // 筛选功能实现
+        function applyFilter() {
+            const conditions = document.querySelectorAll('#filterConditions > div');
+            const rows = document.querySelectorAll('tbody tr');
+            // 正确获取"所有/任意"条件
+            const conditionTypeSelect = document.querySelector('#filterPanel select');
+            const allCondition = conditionTypeSelect ? conditionTypeSelect.value === '所有' : true;
+            
+            rows.forEach(row => {
+                let match = allCondition;
+                
+                conditions.forEach(condition => {
+                    const fieldSelect = condition.querySelector('select:first-child');
+                    const operatorSelect = condition.querySelector('select:nth-child(2)');
+                    const valueInput = condition.querySelector('input');
+                    
+                    if (!fieldSelect || !operatorSelect || !valueInput) return;
+                    
+                    const field = fieldSelect.value;
+                    const operator = operatorSelect.value;
+                    const value = valueInput.value.trim().toLowerCase();
+                    
+                    if (!value) return;
+                    
+                    let cellValue = '';
+                    switch (field) {
+                        case '任务编号':
+                            cellValue = row.querySelector('td:nth-child(3)').textContent.toLowerCase();
+                            break;
+                        case '省级行政区':
+                            cellValue = row.querySelector('td:nth-child(5)').textContent.toLowerCase();
+                            break;
+                        case '市州行政区':
+                            cellValue = row.querySelector('td:nth-child(6)').textContent.toLowerCase();
+                            break;
+                        case '项目名称':
+                            cellValue = row.querySelector('td:nth-child(4)').textContent.toLowerCase();
+                            break;
+                        case '项目类型':
+                            cellValue = row.querySelector('td:nth-child(7)').textContent.toLowerCase();
+                            break;
+                        case '执行状态':
+                            cellValue = row.querySelector('td:nth-child(9) span').textContent.toLowerCase();
+                            break;
+                    }
+                    
+                    let conditionMatch = false;
+                    switch (operator) {
+                        case '等于':
+                            conditionMatch = cellValue === value;
+                            break;
+                        case '不等于':
+                            conditionMatch = cellValue !== value;
+                            break;
+                        case '包含':
+                            conditionMatch = cellValue.includes(value);
+                            break;
+                        case '不包含':
+                            conditionMatch = !cellValue.includes(value);
+                            break;
+                        case '大于':
+                            conditionMatch = cellValue > value;
+                            break;
+                        case '小于':
+                            conditionMatch = cellValue < value;
+                            break;
+                    }
+                    
+                    if (allCondition) {
+                        match = match && conditionMatch;
+                    } else {
+                        match = match || conditionMatch;
+                    }
+                });
+                
+                row.style.display = match ? '' : 'none';
+            });
+            
+            // 关闭筛选面板
+            document.getElementById('filterPanel').classList.add('hidden');
+        }
+        
+        // 重置筛选
+        function resetFilter() {
+            // 清空所有筛选条件
+            const conditions = document.querySelectorAll('#filterConditions > div');
+            conditions.forEach((condition, index) => {
+                if (index > 0) {
+                    condition.remove();
+                } else {
+                    const input = condition.querySelector('input');
+                    if (input) input.value = '';
+                }
+            });
+            
+            // 重置删除按钮状态
+            updateDeleteButtons();
+            
+            // 显示所有行
+            const rows = document.querySelectorAll('tbody tr');
+            rows.forEach(row => {
+                row.style.display = '';
+            });
+        }
+        
+        // 应用筛选按钮点击事件
+        document.getElementById('applyFilter').addEventListener('click', applyFilter);
+        
+        // 重置筛选按钮点击事件
+        document.getElementById('resetFilter').addEventListener('click', resetFilter);
+        
+        // 全选复选框功能
+        document.getElementById('selectAll').addEventListener('change', function() {
+            const isChecked = this.checked;
+            const rowCheckboxes = document.querySelectorAll('.row-checkbox');
+            rowCheckboxes.forEach(checkbox => {
+                checkbox.checked = isChecked;
+            });
+        });
+        
+        // 单个复选框功能
+        document.querySelectorAll('.row-checkbox').forEach(checkbox => {
+            checkbox.addEventListener('change', function() {
+                const allCheckboxes = document.querySelectorAll('.row-checkbox');
+                const allChecked = Array.from(allCheckboxes).every(box => box.checked);
+                document.getElementById('selectAll').checked = allChecked;
+            });
+        });
+        
+        // 生成任务编号
+        function generateTaskName() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            const currentDate = `${year}${month}${day}`;
+            
+            // 获取表格中当前日期的最大序号
+            const rows = document.querySelectorAll('tbody tr');
+            let maxSequence = 0;
+            
+            rows.forEach(row => {
+                const taskNameCell = row.querySelector('td:nth-child(3)'); // 任务编号在第3列
+                if (taskNameCell) {
+                    const taskName = taskNameCell.textContent.trim();
+                    // 检查任务编号是否以当前日期开头
+                    if (taskName.startsWith(currentDate)) {
+                        // 提取序号部分
+                        const sequenceStr = taskName.substring(currentDate.length);
+                        const sequence = parseInt(sequenceStr, 10);
+                        if (!isNaN(sequence) && sequence > maxSequence) {
+                            maxSequence = sequence;
+                        }
+                    }
+                }
+            });
+            
+            // 生成新的序号（三位）
+            const newSequence = String(maxSequence + 1).padStart(3, '0');
+            
+            return `${currentDate}${newSequence}`;
+        }
+        
+        // 打开新建任务弹窗
+        document.getElementById('createTaskBtn').addEventListener('click', function() {
+            // 生成任务编号
+            const taskName = generateTaskName();
+            
+            // 分离日期和序号部分
+            const taskDate = taskName.substring(0, 8); // 前8位是日期
+            const taskSequence = taskName.substring(8); // 后面是序号
+            
+            // 设置值
+            document.getElementById('taskDate').value = taskDate;
+            document.getElementById('taskSequence').value = taskSequence;
+            document.getElementById('taskName').value = taskName;
+            
+            // 显示弹窗
+            document.getElementById('createTaskModal').classList.remove('hidden');
+        });
+        
+        // 关闭新建任务弹窗
+        function closeModal() {
+            document.getElementById('createTaskModal').classList.add('hidden');
+        }
+        
+        // 关闭按钮点击事件
+        document.getElementById('closeModal').addEventListener('click', closeModal);
+        
+        // 取消按钮点击事件
+        document.getElementById('cancelCreate').addEventListener('click', closeModal);
+        
+
+        
+        // 一键起飞按钮点击事件
+        document.getElementById('oneClickTakeoffBtn').addEventListener('click', function() {
+            // 检查是否有选中的任务
+            const selectedCheckboxes = document.querySelectorAll('.row-checkbox:checked');
+            
+            if (selectedCheckboxes.length === 0) {
+                alert('请先选择要执行的任务！');
+                return;
+            }
+            
+            // 模拟一键起飞操作
+            alert('一键起飞操作已执行！');
+        });
+        
+        // 省市项目对应关系
+        const cityProjects = {
+            '福州市': ['项目一', '项目二', '项目三'],
+            '三明市': ['项目四', '项目五'],
+            '泉州市': ['项目六', '项目七'],
+            '厦门市': ['项目八', '项目九', '项目十']
+        };
+        
+        // 项目类型对应关系
+        const projectTypes = {
+            '项目一': '房建项目',
+            '项目二': '光伏项目',
+            '项目三': '桥梁项目',
+            '项目四': '房建项目',
+            '项目五': '光伏项目',
+            '项目六': '房建项目',
+            '项目七': '光伏项目',
+            '项目八': '桥梁项目',
+            '项目九': '城市更新',
+            '项目十': '桥梁项目'
+        };
+        
+        // 市州行政区下拉框处理
+        const cityDropdown = document.getElementById('cityDropdown');
+        const cityOptions = document.getElementById('cityOptions');
+        const cityInput = document.getElementById('city');
+        
+        cityDropdown.addEventListener('click', function() {
+            cityOptions.classList.toggle('hidden');
+        });
+        
+        // 市州选项点击事件
+        document.querySelectorAll('.city-checkbox').forEach(checkbox => {
+            checkbox.addEventListener('change', function() {
+                updateCitySelection();
+            });
+        });
+        
+        function updateCitySelection() {
+            const selectedCities = Array.from(document.querySelectorAll('.city-checkbox:checked')).map(cb => cb.value);
+            cityInput.value = selectedCities.join(',');
+            
+            // 更新显示
+            cityDropdown.innerHTML = '';
+            if (selectedCities.length > 0) {
+                selectedCities.forEach(city => {
+                    const tag = document.createElement('span');
+                    tag.className = 'inline-block bg-blue-100 text-blue-800 text-xs font-medium px-2.5 py-0.5 rounded-full mr-1 mb-1';
+                    tag.innerHTML = `${city} <button type="button" class="ml-1 text-blue-600 hover:text-blue-800" onclick="removeCity('${city}')"><i class="fa fa-times"></i></button>`;
+                    cityDropdown.appendChild(tag);
+                });
+                
+                // 重置项目选择
+                resetProjectSelection();
+                // 根据选择的市生成项目选项
+                generateProjectOptions(selectedCities);
+            } else {
+                const placeholder = document.createElement('span');
+                placeholder.className = 'text-gray-500';
+                placeholder.textContent = '请选择';
+                cityDropdown.appendChild(placeholder);
+                
+                // 重置项目选择
+                resetProjectSelection();
+            }
+            
+            cityOptions.classList.add('hidden');
+        }
+        
+        function removeCity(city) {
+            const checkbox = document.querySelector(`.city-checkbox[value="${city}"]`);
+            if (checkbox) {
+                checkbox.checked = false;
+                updateCitySelection();
+            }
+        }
+        
+        // 项目名称下拉框处理
+        const projectDropdown = document.getElementById('projectDropdown');
+        const projectOptions = document.getElementById('projectOptions');
+        const projectOptionsContent = document.getElementById('projectOptionsContent');
+        const projectInput = document.getElementById('projectName');
+        
+        projectDropdown.addEventListener('click', function() {
+            // 检查是否已选择市
+            if (!cityInput.value) {
+                alert('请先选择市州行政区！');
+                return;
+            }
+            projectOptions.classList.toggle('hidden');
+        });
+        
+        // 生成项目选项
+        function generateProjectOptions(cities) {
+            const projects = [];
+            
+            // 收集所有选中城市的项目
+            if (Array.isArray(cities)) {
+                cities.forEach(city => {
+                    const cityProjectList = cityProjects[city] || [];
+                    projects.push(...cityProjectList);
+                });
+            } else if (typeof cities === 'string') {
+                const cityProjectList = cityProjects[cities] || [];
+                projects.push(...cityProjectList);
+            }
+            
+            projectOptionsContent.innerHTML = '';
+            
+            if (projects.length > 0) {
+                projects.forEach(project => {
+                    const projectDiv = document.createElement('div');
+                    projectDiv.className = 'flex items-center gap-2 p-2 hover:bg-gray-100 rounded cursor-pointer';
+                    projectDiv.innerHTML = `
+                        <input type="checkbox" class="project-checkbox" value="${project}">
+                        <span>${project}</span>
+                    `;
+                    projectOptionsContent.appendChild(projectDiv);
+                });
+                
+                // 绑定项目选项点击事件
+                document.querySelectorAll('.project-checkbox').forEach(checkbox => {
+                    checkbox.addEventListener('change', function() {
+                        updateProjectSelection();
+                    });
+                });
+            } else {
+                projectOptionsContent.innerHTML = '<div class="text-gray-500 text-center py-4">所选城市暂无项目</div>';
+            }
+        }
+        
+        // 重置项目选择
+        function resetProjectSelection() {
+            projectInput.value = '';
+            projectDropdown.innerHTML = '<span class="text-gray-500">请选择</span>';
+            projectOptionsContent.innerHTML = '<div class="text-gray-500 text-center py-4">请先选择市州行政区</div>';
+        }
+        
+        function updateProjectSelection() {
+            const selectedProjects = Array.from(document.querySelectorAll('.project-checkbox:checked')).map(cb => cb.value);
+            projectInput.value = selectedProjects.join(',');
+            
+            // 更新显示
+            projectDropdown.innerHTML = '';
+            if (selectedProjects.length > 0) {
+                selectedProjects.forEach(project => {
+                    const tag = document.createElement('span');
+                    tag.className = 'inline-block bg-green-100 text-green-800 text-xs font-medium px-2.5 py-0.5 rounded-full mr-1 mb-1';
+                    tag.innerHTML = `${project} <button type="button" class="ml-1 text-green-600 hover:text-green-800" onclick="removeProject('${project}')"><i class="fa fa-times"></i></button>`;
+                    projectDropdown.appendChild(tag);
+                });
+            } else {
+                const placeholder = document.createElement('span');
+                placeholder.className = 'text-gray-500';
+                placeholder.textContent = '请选择';
+                projectDropdown.appendChild(placeholder);
+            }
+        }
+        
+        function removeProject(project) {
+            const checkbox = document.querySelector(`.project-checkbox[value="${project}"]`);
+            if (checkbox) {
+                checkbox.checked = false;
+                updateProjectSelection();
+            }
+        }
+        
+        // 点击外部关闭下拉框
+        document.addEventListener('click', function(event) {
+            if (!cityDropdown.contains(event.target) && !cityOptions.contains(event.target)) {
+                cityOptions.classList.add('hidden');
+            }
+            if (!projectDropdown.contains(event.target) && !projectOptions.contains(event.target)) {
+                projectOptions.classList.add('hidden');
+            }
+        });
+        
+        // 更新提交按钮点击事件
+        document.getElementById('submitCreate').addEventListener('click', function() {
+            // 获取表单数据
+            const taskDate = document.getElementById('taskDate').value;
+            const taskSequence = document.getElementById('taskSequence').value;
+            const baseTaskName = taskDate + taskSequence; // 合并日期和序号
+            const province = document.getElementById('province').value;
+            const city = document.getElementById('city').value;
+            const projectName = document.getElementById('projectName').value;
+            
+            // 表单验证
+            if (!city) {
+                alert('请选择市州行政区！');
+                return;
+            }
+            
+            if (!projectName) {
+                alert('请至少选择一个项目名称！');
+                return;
+            }
+            
+            // 获取选中的城市和项目列表
+            const selectedCities = city.split(',');
+            const selectedProjects = projectName.split(',');
+            
+            // 为每个项目创建一条任务
+            selectedProjects.forEach((project, index) => {
+                // 生成任务编号，格式：基础名称-001, -002等
+                const taskSuffix = String(index + 1).padStart(3, '0');
+                const finalTaskName = `${baseTaskName}-${taskSuffix}`;
+                
+                // 获取项目对应的类型
+                const projectType = projectTypes[project] || '未知类型';
+                
+                // 找到项目所属的城市
+                let projectCity = '';
+                for (const city of selectedCities) {
+                    if (cityProjects[city] && cityProjects[city].includes(project)) {
+                        projectCity = city;
+                        break;
+                    }
+                }
+                
+                // 创建新的任务行
+                addNewTaskRow(
+                    finalTaskName,
+                    province,
+                    projectCity,
+                    project,
+                    projectType
+                );
+            });
+            
+            // 模拟提交成功
+            alert(`任务创建成功！共创建 ${selectedProjects.length} 条任务。`);
+            
+            // 关闭弹窗
+            closeModal();
+            
+            // 重置表单
+            document.getElementById('taskDate').value = '';
+            document.getElementById('taskSequence').value = '';
+            document.getElementById('taskName').value = '';
+            
+            document.getElementById('city').value = '';
+            document.querySelectorAll('.city-checkbox').forEach(cb => cb.checked = false);
+            updateCitySelection();
+            
+            resetProjectSelection();
+        });
+        
+        // 添加新任务行到表格
+        function addNewTaskRow(taskName, province, city, projectName, projectType) {
+            const tbody = document.querySelector('tbody');
+            const rows = tbody.querySelectorAll('tr');
+            const newIndex = rows.length + 1;
+            
+            // 生成随机执行时间
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const seconds = String(now.getSeconds()).padStart(2, '0');
+            const executionTime = `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+            
+            // 随机执行状态
+            const statuses = ['待执行', '执行成功', '执行失败', '执行中'];
+            const randomStatus = statuses[Math.floor(Math.random() * statuses.length)];
+            
+            // 生成状态徽章样式
+            let statusClass = '';
+            switch (randomStatus) {
+                case '待执行':
+                    statusClass = 'bg-yellow-100 text-yellow-800';
+                    break;
+                case '执行成功':
+                    statusClass = 'bg-green-100 text-green-800';
+                    break;
+                case '执行失败':
+                    statusClass = 'bg-red-100 text-red-800';
+                    break;
+                case '执行中':
+                    statusClass = 'bg-blue-100 text-blue-800';
+                    break;
+            }
+            
+            // 创建新行
+            const newRow = document.createElement('tr');
+            newRow.className = 'hover:bg-gray-50';
+            newRow.innerHTML = `
+                <td class="px-4 py-3 whitespace-nowrap text-sm">
+                    <input type="checkbox" class="row-checkbox w-4 h-4 text-primary border-gray-300 rounded focus:ring-primary">
+                </td>
+                <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">${newIndex}</td>
+                <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">${taskName}</td>
+                <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">${projectName}</td>
+                <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">${province}</td>
+                <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">${city}</td>
+                <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">${projectType}</td>
+                <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">${executionTime}</td>
+                <td class="px-4 py-3 whitespace-nowrap text-sm">
+                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${statusClass}">
+                        ${randomStatus}
+                    </span>
+                </td>
+                <td class="px-4 py-3 whitespace-nowrap text-sm font-medium">
+                    <div class="flex gap-2">
+                        <a href="#" class="text-blue-600 hover:text-blue-800">实时直播</a>
+                        <a href="#" class="text-blue-600 hover:text-blue-800">作业记录</a>
+                    </div>
+                </td>
+            `;
+            
+            // 添加到表格
+            tbody.appendChild(newRow);
+            
+            // 更新序号
+            updateRowNumbers();
+            
+            // 绑定新行的复选框事件
+            const newCheckbox = newRow.querySelector('.row-checkbox');
+            newCheckbox.addEventListener('change', function() {
+                const allCheckboxes = document.querySelectorAll('.row-checkbox');
+                const allChecked = Array.from(allCheckboxes).every(box => box.checked);
+                document.getElementById('selectAll').checked = allChecked;
+            });
+        }
+        
+        // 更新表格行序号
+        function updateRowNumbers() {
+            const rows = document.querySelectorAll('tbody tr');
+            rows.forEach((row, index) => {
+                const indexCell = row.querySelector('td:nth-child(2)'); // 序号在第2列
+                if (indexCell) {
+                    indexCell.textContent = index + 1;
+                }
+            });
+        }
+    </script>
+</body>
+</html>
